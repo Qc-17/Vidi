@@ -47,6 +47,35 @@
   form.querySelectorAll('[name="date-mode"]').forEach(r=>r.addEventListener("change",()=>setDateMode(r.value)));$("rating").addEventListener("input",()=>{$("rating-output").textContent=$("rating").value==="0"?"Nessun voto":$("rating").value+"/10"});$("search").addEventListener("input",render);
   document.querySelectorAll(".filter").forEach(b=>b.addEventListener("click",()=>{sortMode=b.dataset.sort;document.querySelectorAll(".filter").forEach(x=>x.classList.toggle("active",x===b));render()}));document.querySelectorAll(".view-button").forEach(b=>b.addEventListener("click",()=>setView(b.dataset.view)));document.querySelectorAll(".nav-button").forEach(b=>b.addEventListener("click",()=>setPage(b.dataset.page)));
   $("calendar-prev").addEventListener("click",()=>{calendarDate.setMonth(calendarDate.getMonth()-1);renderCalendar()});$("calendar-next").addEventListener("click",()=>{calendarDate.setMonth(calendarDate.getMonth()+1);renderCalendar()});$("calendar-grid").addEventListener("click",e=>{const b=e.target.closest("[data-date]");if(b){selectedDate=b.dataset.date;calendarDate=parseDate(selectedDate);renderCalendar()}});
+  $("export-json").addEventListener("click",()=>{
+    const payload={format:"vidi-diary",version:1,exportedAt:new Date().toISOString(),movies};
+    const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json;charset=utf-8"});
+    const url=URL.createObjectURL(blob),link=document.createElement("a");
+    link.href=url;link.download="vidi-diario-"+iso(new Date())+".json";
+    document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
+    $("data-message").textContent="Backup JSON scaricato.";
+  });
+  $("import-json").addEventListener("click",()=>$("import-file").click());
+  $("import-file").addEventListener("change",async e=>{
+    const file=e.target.files?.[0];if(!file)return;
+    try{
+      const parsed=JSON.parse(await file.text());
+      const incoming=Array.isArray(parsed)?parsed:parsed?.format==="vidi-diary"&&Array.isArray(parsed.movies)?parsed.movies:null;
+      if(!incoming)throw new Error("Il file non contiene un diario Vidi valido.");
+      const valid=incoming.filter(m=>m&&typeof m==="object"&&!Array.isArray(m)&&typeof m.title==="string"&&m.title.trim());
+      if(valid.length!==incoming.length)throw new Error("Il file contiene schede non valide. Nessun dato è stato modificato.");
+      if(!confirm("L'importazione sostituirà il diario attuale con "+valid.length+" titoli. Continuare?"))return;
+      movies=valid.map((m,i)=>{
+        const mode=m.mode==="range"?"range":"single";
+        const base={id:typeof m.id==="string"&&m.id?m.id:"import-"+Date.now()+"-"+i,title:m.title.trim(),type:m.type==="series"?"series":"film",mode,rating:typeof m.rating==="number"&&m.rating>=0&&m.rating<=10?m.rating:null,actors:typeof m.actors==="string"?m.actors:"",plot:typeof m.plot==="string"?m.plot:"",notes:typeof m.notes==="string"?m.notes:""};
+        if(mode==="range"){base.from=typeof m.from==="string"?m.from:"";base.to=typeof m.to==="string"?m.to:"";}
+        else base.date=typeof m.date==="string"?m.date:"";
+        return base;
+      });
+      save();render();$("data-message").textContent="Importati "+movies.length+" titoli. Il diario è stato aggiornato.";
+    }catch(error){$("data-message").textContent=error instanceof SyntaxError?"Il file non è un JSON valido.":error.message||"Impossibile importare il file."}
+    finally{e.target.value=""}
+  });
   $("movie-list").addEventListener("click",e=>{const edit=e.target.closest("[data-edit]"),del=e.target.closest("[data-delete]");if(edit){const m=movies.find(x=>x.id===edit.dataset.edit);if(m)openForm(m)}if(del){const m=movies.find(x=>x.id===del.dataset.delete);if(m&&confirm('Eliminare "'+m.title+'" dal diario?')){movies=movies.filter(x=>x.id!==m.id);save();render()}}});
   form.addEventListener("submit",e=>{e.preventDefault();$("form-error").textContent="";const title=$("title").value.trim(),mode=form.querySelector('[name="date-mode"]:checked').value,type=form.querySelector('[name="type"]:checked').value;const dates=mode==="range"?{from:$("date-from").value,to:$("date-to").value}:{date:$("watch-date").value};if(!title){$("form-error").textContent="Inserisci il titolo.";return}if(mode==="range"){if(!dates.from||!dates.to){$("form-error").textContent="Inserisci entrambe le date.";return}const days=(Date.parse(dates.to+"T00:00:00Z")-Date.parse(dates.from+"T00:00:00Z"))/86400000;if(days<0){$("form-error").textContent="La data finale precede quella iniziale.";return}if(days>30){$("form-error").textContent="Il periodo non può superare 30 giorni.";return}}else if(!dates.date){$("form-error").textContent="La data è obbligatoria.";return}
     const id=$("movie-id").value||(crypto.randomUUID?crypto.randomUUID():String(Date.now())),v=Number($("rating").value),m={id,title,type,mode,...dates,rating:v===0?null:v,actors:$("actors").value.trim(),plot:$("plot").value.trim(),notes:$("notes").value.trim()};const i=movies.findIndex(x=>x.id===id);if(i<0)movies.push(m);else movies[i]=m;save();render();dialog.close()});
