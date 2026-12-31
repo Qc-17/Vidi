@@ -1,125 +1,42 @@
 (() => {
-  const STORAGE_KEY = "vidi-movies-v1";
-  const $ = (id) => document.getElementById(id);
-  const dialog = $("movie-dialog");
-  const form = $("movie-form");
-  let movies = loadMovies();
-  let sortMode = "recent";
-
-  function loadMovies() {
-    try { const data = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"); return Array.isArray(data) ? data : []; }
-    catch { return []; }
+  const KEY="vidi-movies-v1", THEME_KEY="vidi-theme", $=id=>document.getElementById(id);
+  const dialog=$("movie-dialog"),form=$("movie-form");
+  let movies=load(),sortMode="recent",viewMode="full",page="diary",calendarDate=new Date(),selectedDate=iso(new Date());
+  function load(){try{const d=JSON.parse(localStorage.getItem(KEY)||"[]");return Array.isArray(d)?d.map(m=>({...m,type:m.type||"film"})):[]}catch{return[]}}
+  function save(){localStorage.setItem(KEY,JSON.stringify(movies))}
+  function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+  function iso(d){return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-")}
+  function parseDate(s){return new Date(s+"T12:00:00")}
+  function dateKey(m){return m.mode==="range"?m.to:m.date}
+  function labelDate(m){const f=s=>new Intl.DateTimeFormat("it-IT",{day:"numeric",month:"short",year:"numeric"}).format(parseDate(s));return m.mode==="range"?f(m.from)+" – "+f(m.to):f(m.date)}
+  function onDate(m,d){return m.mode==="range"?m.from<=d&&d<=m.to:m.date===d}
+  function typeLabel(m){return m.type==="series"?"Serie":"Film"}
+  function render(){const q=$("search").value.trim().toLocaleLowerCase("it");let list=movies.filter(m=>[m.title,m.actors,m.plot,m.notes].join(" ").toLocaleLowerCase("it").includes(q));list.sort((a,b)=>sortMode==="rating"?(b.rating??-1)-(a.rating??-1):sortMode==="oldest"?dateKey(a).localeCompare(dateKey(b)):dateKey(b).localeCompare(dateKey(a)));
+    $("film-count").textContent=movies.length;const rated=movies.filter(m=>m.rating!=null);$("average-rating").textContent=rated.length?(rated.reduce((s,m)=>s+m.rating,0)/rated.length).toFixed(1).replace(".",","):"—";$("result-count").textContent=list.length+(list.length===1?" titolo":" titoli");
+    $("empty-state").classList.toggle("hidden",movies.length>0);$("movie-list").classList.toggle("hidden",viewMode==="calendar"||!list.length);$("calendar-view").classList.toggle("hidden",viewMode!=="calendar");
+    if(viewMode!=="calendar"){if(!list.length){$("movie-list").innerHTML=movies.length?'<div class="empty-state"><i class="bi bi-search"></i><h3>Nessun risultato</h3><p>Modifica la ricerca.</p></div>':""}else{$("movie-list").className="movie-list"+(viewMode==="compact"?" compact-list":"");$("movie-list").innerHTML=list.map(m=>'<article class="movie-card"><div class="movie-main"><div class="movie-meta"><span class="movie-date">'+esc(labelDate(m))+'</span><span class="type-tag">'+typeLabel(m)+'</span>'+(m.mode==="range"?'<span class="period-tag">Periodo</span>':"")+'</div><h3>'+esc(m.title)+'</h3>'+(viewMode==="full"?(m.rating!=null?'<div class="movie-rating">★ '+String(m.rating).replace(".",",")+'<span> / 10</span></div>':"")+(m.actors?'<p class="movie-actors"><strong>Cast · </strong>'+esc(m.actors)+'</p>':"")+(m.plot?'<p class="movie-plot"><strong>Trama · </strong>'+esc(m.plot)+'</p>':"")+(m.notes?'<p class="movie-notes">'+esc(m.notes)+'</p>':""):"")+'</div><div class="card-actions"><button class="icon-button" data-edit="'+esc(m.id)+'" aria-label="Modifica"><i class="bi bi-pencil"></i></button><button class="icon-button" data-delete="'+esc(m.id)+'" aria-label="Elimina"><i class="bi bi-trash3"></i></button></div></article>').join("")}} 
+    if(viewMode==="calendar")renderCalendar();renderStats();
   }
-  function persist() { localStorage.setItem(STORAGE_KEY, JSON.stringify(movies)); }
-  function escapeHTML(value) {
-    return String(value ?? "").replace(/[&<>"']/g, ch => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[ch]));
+  function setView(v){viewMode=v;document.querySelectorAll(".view-button").forEach(b=>b.classList.toggle("active",b.dataset.view===v));render()}
+  function setPage(p){page=p;$("diary-page").classList.toggle("active-page",p==="diary");$("stats-page").classList.toggle("active-page",p==="stats");$("diary-page").hidden=p!=="diary";$("stats-page").hidden=p!=="stats";document.querySelectorAll(".nav-button").forEach(b=>b.classList.toggle("active",b.dataset.page===p));if(p==="stats")renderStats()}
+  function renderCalendar(){const y=calendarDate.getFullYear(),mo=calendarDate.getMonth(),first=new Date(y,mo,1),offset=(first.getDay()+6)%7,days=new Date(y,mo+1,0).getDate();$("calendar-month").textContent=new Intl.DateTimeFormat("it-IT",{month:"long",year:"numeric"}).format(first);let cells=[];for(let i=0;i<42;i++){const day=i-offset+1,d=new Date(y,mo,day),key=iso(d),inside=day>0&&day<=days,has=inside&&movies.some(m=>onDate(m,key));cells.push('<button class="calendar-day '+(!inside?"outside ":"")+(has?"has-entry ":"")+(key===selectedDate?"selected ":"")+(key===iso(new Date())?"today":"")+'" data-date="'+key+'"><span class="day-number">'+d.getDate()+'</span></button>')}$("calendar-grid").innerHTML=cells.join("");renderCalendarDetail()}
+  function renderCalendarDetail(){const d=parseDate(selectedDate),items=movies.filter(m=>onDate(m,selectedDate));$("calendar-detail").innerHTML='<h4>'+new Intl.DateTimeFormat("it-IT",{dateStyle:"full"}).format(d)+'</h4>'+(items.length?items.map(m=>'<div class="calendar-entry"><strong>'+esc(m.title)+'</strong><span>'+typeLabel(m)+(m.mode==="range"?" · periodo":"")+'</span></div>').join(""):'<p class="muted">Nessuna visione registrata in questa data.</p>')}
+  function renderStats(){const films=movies.filter(m=>m.type!=="series"),series=movies.filter(m=>m.type==="series"),rated=movies.filter(m=>m.rating!=null),avg=rated.length?rated.reduce((s,m)=>s+m.rating,0)/rated.length:null,best=rated.slice().sort((a,b)=>b.rating-a.rating)[0];$("stat-total").textContent=movies.length;$("stat-films").textContent=films.length;$("stat-series").textContent=series.length;$("stat-average").textContent=avg==null?"—":avg.toFixed(1).replace(".",",")+"/10";$("stat-rated").textContent=rated.length+" titoli valutati";$("stat-best").textContent=best?best.rating+"/10":"—";$("stat-best-title").textContent=best?best.title:"Nessun dato";$("stat-rated-count").textContent=rated.length;
+    const years={};movies.forEach(m=>{const y=dateKey(m).slice(0,4);years[y]=(years[y]||0)+1});const entries=Object.entries(years).sort((a,b)=>a[0].localeCompare(b[0])).slice(-8),max=Math.max(1,...entries.map(x=>x[1]));$("year-chart").innerHTML=entries.length?entries.map(([y,n])=>'<div class="bar-row"><span>'+y+'</span><div class="bar-track"><div class="bar-fill" style="width:'+(n/max*100)+'%"></div></div><strong>'+n+'</strong></div>').join(""):'<p class="muted">Aggiungi titoli per visualizzare il grafico.</p>';
+    const bands=[["0–2",0,2],["2,5–4",2.5,4],["4,5–6",4.5,6],["6,5–8",6.5,8],["8,5–10",8.5,10]];$("rating-chart").innerHTML=rated.length?bands.map(([name,lo,hi])=>{const n=rated.filter(m=>m.rating>=lo&&m.rating<=hi).length;return '<div class="rating-row"><span>'+name+'</span><div class="bar-track"><div class="bar-fill" style="width:'+(n/rated.length*100)+'%"></div></div><strong>'+n+'</strong></div>'}).join(""):'<p class="muted">Non hai ancora inserito valutazioni.</p>';
+    const recent=movies.slice().sort((a,b)=>dateKey(b).localeCompare(dateKey(a))).slice(0,5);$("recent-stats").innerHTML=recent.length?recent.map(m=>'<div class="recent-line"><strong>'+esc(m.title)+'</strong><span>'+esc(labelDate(m))+'</span></div>').join(""):'<p class="muted">Nessun titolo registrato.</p>';
   }
-  function dateLabel(movie) {
-    const fmt = value => new Intl.DateTimeFormat("it-IT", {day:"numeric",month:"long",year:"numeric",timeZone:"UTC"}).format(new Date(value + "T12:00:00Z"));
-    return movie.mode === "range" ? fmt(movie.from) + " – " + fmt(movie.to) : fmt(movie.date);
-  }
-  function render() {
-    const query = $("search").value.trim().toLocaleLowerCase("it");
-    const visible = movies.filter(m => [m.title,m.actors,m.plot,m.notes].join(" ").toLocaleLowerCase("it").includes(query));
-    visible.sort((a,b) => sortMode === "rating" ? (b.rating ?? -1) - (a.rating ?? -1) : sortMode === "oldest" ? dateKey(a)-dateKey(b) : dateKey(b)-dateKey(a));
-    $("film-count").textContent = movies.length;
-    const rated = movies.filter(m => m.rating !== null && m.rating !== undefined);
-    $("average-rating").textContent = rated.length ? (rated.reduce((sum,m)=>sum+m.rating,0)/rated.length).toFixed(1).replace(".",",") : "—";
-    $("result-count").textContent = visible.length + (visible.length === 1 ? " titolo" : " titoli");
-    $("empty-state").classList.toggle("hidden", movies.length > 0);
-    $("movie-list").classList.toggle("hidden", visible.length === 0);
-    if (!movies.length) return;
-    if (!visible.length) {
-      $("movie-list").innerHTML = '<div class="empty-state"><div class="empty-icon">⌕</div><h3>Nessun film trovato</h3><p>Prova con un altro titolo o nome.</p></div>';
-      $("movie-list").classList.remove("hidden");
-      return;
-    }
-    $("movie-list").innerHTML = visible.map(m => `
-      <article class="movie-card">
-        <div class="movie-main">
-          <div class="movie-meta"><span class="movie-date">${escapeHTML(dateLabel(m))}</span>${m.mode === "range" ? '<span class="period-tag">Periodo indicativo</span>' : ""}</div>
-          <h3>${escapeHTML(m.title)}</h3>
-          ${m.rating !== null && m.rating !== undefined ? `<div class="movie-rating">★ ${String(m.rating).replace(".",",")}<span> / 10</span></div>` : ""}
-          ${m.actors ? `<p class="movie-actors"><strong>Cast · </strong>${escapeHTML(m.actors)}</p>` : ""}
-          ${m.plot ? `<p class="movie-plot"><strong>Trama · </strong>${escapeHTML(m.plot)}</p>` : ""}
-          ${m.notes ? `<p class="movie-notes">${escapeHTML(m.notes)}</p>` : ""}
-        </div>
-        <div class="card-actions"><button class="icon-button" data-edit="${escapeHTML(m.id)}" aria-label="Modifica ${escapeHTML(m.title)}" title="Modifica">✎</button><button class="icon-button" data-delete="${escapeHTML(m.id)}" aria-label="Elimina ${escapeHTML(m.title)}" title="Elimina">⌫</button></div>
-      </article>`).join("");
-  }
-  function dateKey(m) { return new Date((m.mode === "range" ? m.to : m.date) + "T00:00:00").getTime(); }
-  function setMode(mode) {
-    const range = mode === "range";
-    $("single-date").classList.toggle("hidden", range);
-    $("range-date").classList.toggle("hidden", !range);
-    $("watch-date").required = !range;
-    $("date-from").required = range;
-    $("date-to").required = range;
-    $("date-help").textContent = range ? "Indica un intervallo massimo di 30 giorni." : "Inserisci il giorno in cui hai visto il film.";
-  }
-  function openForm(movie) {
-    form.reset();
-    $("form-error").textContent = "";
-    $("movie-id").value = movie?.id || "";
-    $("dialog-title").textContent = movie ? "Modifica film" : "Aggiungi un film";
-    $("rating").value = movie?.rating ?? 7;
-    $("rating-output").textContent = movie?.rating == null ? "Nessun voto" : movie.rating + "/10";
-    $("title").value = movie?.title || "";
-    $("actors").value = movie?.actors || "";
-    $("plot").value = movie?.plot || "";
-    $("notes").value = movie?.notes || "";
-    const mode = movie?.mode || "single";
-    form.querySelector('input[name="date-mode"][value="' + mode + '"]').checked = true;
-    $("watch-date").value = movie?.date || "";
-    $("date-from").value = movie?.from || "";
-    $("date-to").value = movie?.to || "";
-    setMode(mode);
-    dialog.showModal();
-  }
-  function closeForm() { dialog.close(); }
-  $("open-form").addEventListener("click", () => openForm());
-  $("empty-add").addEventListener("click", () => openForm());
-  $("close-form").addEventListener("click", closeForm);
-  $("cancel-form").addEventListener("click", closeForm);
-  dialog.addEventListener("click", event => { if (event.target === dialog) closeForm(); });
-  form.querySelectorAll('input[name="date-mode"]').forEach(radio => radio.addEventListener("change", () => setMode(radio.value)));
-  $("rating").addEventListener("input", () => $("rating-output").textContent = $("rating").value === "0" ? "Nessun voto" : $("rating").value + "/10");
-  $("search").addEventListener("input", render);
-  document.querySelectorAll(".filter").forEach(button => button.addEventListener("click", () => {
-    sortMode = button.dataset.sort;
-    document.querySelectorAll(".filter").forEach(b => b.classList.toggle("active", b === button));
-    render();
-  }));
-  $("movie-list").addEventListener("click", event => {
-    const edit = event.target.closest("[data-edit]");
-    const remove = event.target.closest("[data-delete]");
-    if (edit) { const movie = movies.find(m => m.id === edit.dataset.edit); if (movie) openForm(movie); }
-    if (remove) {
-      const movie = movies.find(m => m.id === remove.dataset.delete);
-      if (movie && confirm('Eliminare "' + movie.title + '" dal diario?')) {
-        movies = movies.filter(m => m.id !== movie.id); persist(); render();
-      }
-    }
-  });
-  form.addEventListener("submit", event => {
-    event.preventDefault();
-    $("form-error").textContent = "";
-    const title = $("title").value.trim();
-    const mode = form.querySelector('input[name="date-mode"]:checked').value;
-    if (!title) { $("form-error").textContent = "Inserisci il titolo del film."; return; }
-    const dates = mode === "range" ? {from:$("date-from").value,to:$("date-to").value} : {date:$("watch-date").value};
-    if (mode === "range") {
-      if (!dates.from || !dates.to) { $("form-error").textContent = "Inserisci entrambe le date del periodo."; return; }
-      const days = (Date.parse(dates.to+"T00:00:00Z")-Date.parse(dates.from+"T00:00:00Z"))/86400000;
-      if (days < 0) { $("form-error").textContent = "La data finale non può precedere quella iniziale."; return; }
-      if (days > 30) { $("form-error").textContent = "Il periodo non può superare 30 giorni."; return; }
-    } else if (!dates.date) { $("form-error").textContent = "La data di visione è obbligatoria."; return; }
-    const id = $("movie-id").value || (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()));
-    const rating = Number($("rating").value);
-    const movie = {id,title,mode,...dates,rating:rating === 0 ? null : rating,actors:$("actors").value.trim(),plot:$("plot").value.trim(),notes:$("notes").value.trim()};
-    const index = movies.findIndex(m => m.id === id);
-    if (index >= 0) movies[index] = movie; else movies.push(movie);
-    persist(); render(); closeForm();
-  });
-  render();
+  function setDateMode(mode){const range=mode==="range";$("single-date").classList.toggle("hidden",range);$("range-date").classList.toggle("hidden",!range);$("watch-date").required=!range;$("date-from").required=range;$("date-to").required=range;$("date-help").textContent=range?"Indica un intervallo massimo di 30 giorni.":"Inserisci il giorno in cui hai visto il titolo."}
+  function openForm(m){form.reset();$("form-error").textContent="";$("movie-id").value=m?.id||"";$("dialog-title").textContent=m?"Modifica titolo":"Aggiungi titolo";$("rating").value=m?.rating??7;$("rating-output").textContent=m?.rating==null?"Nessun voto":m.rating+"/10";$("title").value=m?.title||"";$("actors").value=m?.actors||"";$("plot").value=m?.plot||"";$("notes").value=m?.notes||"";form.querySelector('input[name="type"][value="'+(m?.type||"film")+'"]').checked=true;const mode=m?.mode||"single";form.querySelector('input[name="date-mode"][value="'+mode+'"]').checked=true;$("watch-date").value=m?.date||"";$("date-from").value=m?.from||"";$("date-to").value=m?.to||"";setDateMode(mode);dialog.showModal()}
+  $("open-form").addEventListener("click",()=>openForm());$("empty-add").addEventListener("click",()=>openForm());$("close-form").addEventListener("click",()=>dialog.close());$("cancel-form").addEventListener("click",()=>dialog.close());dialog.addEventListener("click",e=>{if(e.target===dialog)dialog.close()});
+  form.querySelectorAll('[name="date-mode"]').forEach(r=>r.addEventListener("change",()=>setDateMode(r.value)));$("rating").addEventListener("input",()=>{$("rating-output").textContent=$("rating").value==="0"?"Nessun voto":$("rating").value+"/10"});$("search").addEventListener("input",render);
+  document.querySelectorAll(".filter").forEach(b=>b.addEventListener("click",()=>{sortMode=b.dataset.sort;document.querySelectorAll(".filter").forEach(x=>x.classList.toggle("active",x===b));render()}));document.querySelectorAll(".view-button").forEach(b=>b.addEventListener("click",()=>setView(b.dataset.view)));document.querySelectorAll(".nav-button").forEach(b=>b.addEventListener("click",()=>setPage(b.dataset.page)));
+  $("calendar-prev").addEventListener("click",()=>{calendarDate.setMonth(calendarDate.getMonth()-1);renderCalendar()});$("calendar-next").addEventListener("click",()=>{calendarDate.setMonth(calendarDate.getMonth()+1);renderCalendar()});$("calendar-grid").addEventListener("click",e=>{const b=e.target.closest("[data-date]");if(b){selectedDate=b.dataset.date;calendarDate=parseDate(selectedDate);renderCalendar()}});
+  $("movie-list").addEventListener("click",e=>{const edit=e.target.closest("[data-edit]"),del=e.target.closest("[data-delete]");if(edit){const m=movies.find(x=>x.id===edit.dataset.edit);if(m)openForm(m)}if(del){const m=movies.find(x=>x.id===del.dataset.delete);if(m&&confirm('Eliminare "'+m.title+'" dal diario?')){movies=movies.filter(x=>x.id!==m.id);save();render()}}});
+  form.addEventListener("submit",e=>{e.preventDefault();$("form-error").textContent="";const title=$("title").value.trim(),mode=form.querySelector('[name="date-mode"]:checked').value,type=form.querySelector('[name="type"]:checked').value;const dates=mode==="range"?{from:$("date-from").value,to:$("date-to").value}:{date:$("watch-date").value};if(!title){$("form-error").textContent="Inserisci il titolo.";return}if(mode==="range"){if(!dates.from||!dates.to){$("form-error").textContent="Inserisci entrambe le date.";return}const days=(Date.parse(dates.to+"T00:00:00Z")-Date.parse(dates.from+"T00:00:00Z"))/86400000;if(days<0){$("form-error").textContent="La data finale precede quella iniziale.";return}if(days>30){$("form-error").textContent="Il periodo non può superare 30 giorni.";return}}else if(!dates.date){$("form-error").textContent="La data è obbligatoria.";return}
+    const id=$("movie-id").value||(crypto.randomUUID?crypto.randomUUID():String(Date.now())),v=Number($("rating").value),m={id,title,type,mode,...dates,rating:v===0?null:v,actors:$("actors").value.trim(),plot:$("plot").value.trim(),notes:$("notes").value.trim()};const i=movies.findIndex(x=>x.id===id);if(i<0)movies.push(m);else movies[i]=m;save();render();dialog.close()});
+  const savedTheme=localStorage.getItem(THEME_KEY);if(savedTheme==="dark"||savedTheme==="light")document.documentElement.dataset.theme=savedTheme;else if(matchMedia("(prefers-color-scheme: dark)").matches)document.documentElement.dataset.theme="dark";
+  function themeIcon(){const dark=document.documentElement.dataset.theme==="dark";$("theme-toggle").innerHTML=dark?'<i class="bi bi-sun"></i>':'<i class="bi bi-moon-stars"></i>';$("theme-toggle").setAttribute("aria-label",dark?"Attiva tema chiaro":"Attiva tema scuro");document.querySelector('meta[name="theme-color"]').content=dark?"#151815":"#f5f3f0"}
+  $("theme-toggle").addEventListener("click",()=>{document.documentElement.dataset.theme=document.documentElement.dataset.theme==="dark"?"light":"dark";localStorage.setItem(THEME_KEY,document.documentElement.dataset.theme);themeIcon()});themeIcon();render();
+  if("serviceWorker" in navigator && location.protocol!=="file:")window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
 })();
