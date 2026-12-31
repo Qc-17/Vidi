@@ -1,0 +1,15 @@
+{
+  "id": "./",
+  "name": "Vidi · Diario",
+  "short_name": "Vidi",
+  "description": "Diario personale di film e serie viste.",
+  "lang": "it",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5f3f0",
+  "theme_color": "#355b50",
+  "icons": [
+    {"src":"assets/icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}
+  ]
+}
