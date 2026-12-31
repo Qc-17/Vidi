@@ -24,7 +24,22 @@
   function renderStats(){const films=movies.filter(m=>m.type!=="series"),series=movies.filter(m=>m.type==="series"),rated=movies.filter(m=>m.rating!=null),avg=rated.length?rated.reduce((s,m)=>s+m.rating,0)/rated.length:null,best=rated.slice().sort((a,b)=>b.rating-a.rating)[0];$("stat-total").textContent=movies.length;$("stat-films").textContent=films.length;$("stat-series").textContent=series.length;$("stat-average").textContent=avg==null?"—":avg.toFixed(1).replace(".",",")+"/10";$("stat-rated").textContent=rated.length+" titoli valutati";$("stat-best").textContent=best?best.rating+"/10":"—";$("stat-best-title").textContent=best?best.title:"Nessun dato";$("stat-rated-count").textContent=rated.length;
     const years={};movies.forEach(m=>{const y=dateKey(m).slice(0,4);years[y]=(years[y]||0)+1});const entries=Object.entries(years).sort((a,b)=>a[0].localeCompare(b[0])).slice(-8),max=Math.max(1,...entries.map(x=>x[1]));$("year-chart").innerHTML=entries.length?entries.map(([y,n])=>'<div class="bar-row"><span>'+y+'</span><div class="bar-track"><div class="bar-fill" style="width:'+(n/max*100)+'%"></div></div><strong>'+n+'</strong></div>').join(""):'<p class="muted">Aggiungi titoli per visualizzare il grafico.</p>';
     const bands=[["0–2",0,2],["2,5–4",2.5,4],["4,5–6",4.5,6],["6,5–8",6.5,8],["8,5–10",8.5,10]];$("rating-chart").innerHTML=rated.length?bands.map(([name,lo,hi])=>{const n=rated.filter(m=>m.rating>=lo&&m.rating<=hi).length;return '<div class="rating-row"><span>'+name+'</span><div class="bar-track"><div class="bar-fill" style="width:'+(n/rated.length*100)+'%"></div></div><strong>'+n+'</strong></div>'}).join(""):'<p class="muted">Non hai ancora inserito valutazioni.</p>';
-    const recent=movies.slice().sort((a,b)=>dateKey(b).localeCompare(dateKey(a))).slice(0,5);$("recent-stats").innerHTML=recent.length?recent.map(m=>'<div class="recent-line"><strong>'+esc(m.title)+'</strong><span>'+esc(labelDate(m))+'</span></div>').join(""):'<p class="muted">Nessun titolo registrato.</p>';
+    const actorMap=new Map();
+    movies.forEach(m=>{
+      const seenInTitle=new Set();
+      String(m.actors||"").split(",").map(name=>name.trim()).filter(Boolean).forEach(name=>{
+        const key=name.toLocaleLowerCase("it");
+        if(seenInTitle.has(key))return;
+        seenInTitle.add(key);
+        const item=actorMap.get(key)||{name,count:0};
+        item.count++;
+        actorMap.set(key,item);
+      });
+    });
+    const actors=[...actorMap.values()].sort((a,b)=>b.count-a.count||a.name.localeCompare(b.name,"it")).slice(0,10);
+    const actorMax=Math.max(1,...actors.map(x=>x.count));
+    $("actor-chart").innerHTML=actors.length?actors.map(x=>'<div class="bar-row actor-row"><span title="'+esc(x.name)+'">'+esc(x.name)+'</span><div class="bar-track"><div class="bar-fill" style="width:'+(x.count/actorMax*100)+'%"></div></div><strong>'+x.count+'</strong></div>').join(""):'<p class="muted">Inserisci gli attori nelle schede dei titoli per visualizzare questa statistica.</p>';
+    const recent=movies.slice().sort((a,b)=>dateKey(b).localeCompare(dateKey(a))).slice(0,5);$("recent-stats").innerHTML=recent.length?recent.map(m=>'<div class="recent-line"><strong>'+esc(m.title)+'</strong><span>'+esc(labelDate(m))+'</span></div>').join(""):'<p class="muted">Non hai ancora registrato titoli.</p>';
   }
   function setDateMode(mode){const range=mode==="range";$("single-date").classList.toggle("hidden",range);$("range-date").classList.toggle("hidden",!range);$("watch-date").required=!range;$("date-from").required=range;$("date-to").required=range;$("date-help").textContent=range?"Indica un intervallo massimo di 30 giorni.":"Inserisci il giorno in cui hai visto il titolo."}
   function openForm(m){form.reset();$("form-error").textContent="";$("movie-id").value=m?.id||"";$("dialog-title").textContent=m?"Modifica titolo":"Aggiungi titolo";$("rating").value=m?.rating??7;$("rating-output").textContent=m?.rating==null?"Nessun voto":m.rating+"/10";$("title").value=m?.title||"";$("actors").value=m?.actors||"";$("plot").value=m?.plot||"";$("notes").value=m?.notes||"";form.querySelector('input[name="type"][value="'+(m?.type||"film")+'"]').checked=true;const mode=m?.mode||"single";form.querySelector('input[name="date-mode"][value="'+mode+'"]').checked=true;$("watch-date").value=m?.date||"";$("date-from").value=m?.from||"";$("date-to").value=m?.to||"";setDateMode(mode);dialog.showModal()}
