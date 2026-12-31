@@ -4,90 +4,77 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f5f3f0">
-  <meta name="description" content="Vidi, il tuo diario personale dei film visti.">
-  <title>Vidi · Diario dei film</title>
+  <meta name="description" content="Diario personale di film e serie viste.">
+  <meta name="application-name" content="Vidi">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
   <link rel="stylesheet" href="style.css">
   <script src="app.js" defer></script>
+  <title>Vidi · Diario</title>
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="#" aria-label="Vidi, home"><span class="brand-mark">v.</span><span>vidi</span></a>
-    <span class="top-note">IL MIO DIARIO CINEMATOGRAFICO</span>
-    <button class="button button-primary top-add" id="open-form" type="button"><span aria-hidden="true">＋</span> Aggiungi film</button>
+    <a class="brand" href="#" aria-label="Vidi"><span class="brand-mark">v.</span><span>vidi</span></a>
+    <nav class="main-nav" aria-label="Sezioni"><button class="nav-button active" data-page="diary"><i class="bi bi-collection-play"></i> Diario</button><button class="nav-button" data-page="stats"><i class="bi bi-bar-chart-line"></i> Statistiche</button></nav>
+    <div class="top-actions"><button class="icon-button theme-toggle" id="theme-toggle" type="button" aria-label="Attiva tema scuro" title="Tema"><i class="bi bi-moon-stars"></i></button><button class="button button-primary top-add" id="open-form" type="button"><i class="bi bi-plus-lg"></i> Aggiungi</button></div>
   </header>
 
   <main class="shell">
-    <section class="intro">
-      <div>
-        <p class="eyebrow">UNA STORIA ALLA VOLTA</p>
-        <h1>Il cinema che<br><em>ti resta dentro.</em></h1>
-        <p class="intro-copy">Tieni traccia dei film che hai visto, di quelli che ti hanno colpito e di tutto ciò che vuoi ricordare.</p>
-      </div>
-      <div class="stats" aria-label="Statistiche del diario">
-        <div class="stat"><strong id="film-count">0</strong><span>FILM VISTI</span></div>
-        <div class="stat"><strong id="average-rating">—</strong><span>MEDIA VOTI</span></div>
-      </div>
+    <section id="diary-page" class="page active-page">
+      <section class="intro">
+        <div><p class="eyebrow">ARCHIVIO PERSONALE</p><h1>Diario</h1><p class="intro-copy">Film e serie che hai visto.</p></div>
+        <div class="stats" aria-label="Riepilogo"><div class="stat"><strong id="film-count">0</strong><span>TITOLI</span></div><div class="stat"><strong id="average-rating">—</strong><span>MEDIA VOTI</span></div></div>
+      </section>
+      <section class="library" aria-labelledby="library-title">
+        <div class="section-heading"><div><p class="eyebrow">COLLEZIONE</p><h2 id="library-title">Le visioni</h2></div><label class="search-wrap"><i class="bi bi-search"></i><input id="search" type="search" placeholder="Cerca nel diario..." aria-label="Cerca"></label></div>
+        <div class="toolbar">
+          <div class="filters" role="group" aria-label="Ordina"><button class="filter active" data-sort="recent">Più recenti</button><button class="filter" data-sort="oldest">Meno recenti</button><button class="filter" data-sort="rating">Voto più alto</button></div>
+          <div class="view-tools" role="group" aria-label="Visualizzazione"><button class="view-button active" data-view="full" title="Completa" aria-label="Visualizzazione completa"><i class="bi bi-card-text"></i></button><button class="view-button" data-view="compact" title="Sintetica" aria-label="Visualizzazione sintetica"><i class="bi bi-list-ul"></i></button><button class="view-button" data-view="calendar" title="Calendario" aria-label="Visualizzazione calendario"><i class="bi bi-calendar3"></i></button></div>
+          <span class="result-count" id="result-count">0 titoli</span>
+        </div>
+        <div id="movie-list" class="movie-list" aria-live="polite"></div>
+        <section id="calendar-view" class="calendar-view hidden" aria-label="Calendario delle visioni"><div class="calendar-heading"><button class="icon-button" id="calendar-prev" aria-label="Mese precedente"><i class="bi bi-chevron-left"></i></button><h3 id="calendar-month"></h3><button class="icon-button" id="calendar-next" aria-label="Mese successivo"><i class="bi bi-chevron-right"></i></button></div><div class="calendar-weekdays"><span>Lun</span><span>Mar</span><span>Mer</span><span>Gio</span><span>Ven</span><span>Sab</span><span>Dom</span></div><div id="calendar-grid" class="calendar-grid"></div><div id="calendar-detail" class="calendar-detail"><p class="muted">Seleziona un giorno per vedere le visioni.</p></div></section>
+        <div id="empty-state" class="empty-state"><i class="bi bi-collection-play"></i><h3>Nessun titolo</h3><p>Aggiungi il primo elemento al diario.</p><button class="button button-primary" id="empty-add"><i class="bi bi-plus-lg"></i> Aggiungi</button></div>
+      </section>
     </section>
 
-    <section class="library" aria-labelledby="library-title">
-      <div class="section-heading">
-        <div><p class="eyebrow">LA TUA COLLEZIONE</p><h2 id="library-title">Diario</h2></div>
-        <label class="search-wrap"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="Cerca un film..." aria-label="Cerca un film"></label>
-      </div>
-      <div class="toolbar">
-        <div class="filters" role="group" aria-label="Ordina i film">
-          <button class="filter active" data-sort="recent" type="button">Più recenti</button>
-          <button class="filter" data-sort="oldest" type="button">Meno recenti</button>
-          <button class="filter" data-sort="rating" type="button">Voto più alto</button>
+    <section id="stats-page" class="page" hidden>
+      <section class="intro stats-intro"><div><p class="eyebrow">IL TUO ARCHIVIO</p><h1>Statistiche</h1><p class="intro-copy">Numeri e riepiloghi delle tue visioni.</p></div></section>
+      <section class="stats-dashboard">
+        <div class="metric-grid">
+          <article class="metric-card"><span>Titoli registrati</span><strong id="stat-total">0</strong><small>Film e serie</small></article>
+          <article class="metric-card"><span>Film</span><strong id="stat-films">0</strong><small>Film registrati</small></article>
+          <article class="metric-card"><span>Serie</span><strong id="stat-series">0</strong><small>Serie registrate</small></article>
+          <article class="metric-card"><span>Media voti</span><strong id="stat-average">—</strong><small id="stat-rated">Nessun voto</small></article>
+          <article class="metric-card"><span>Voto più alto</span><strong id="stat-best">—</strong><small id="stat-best-title">Nessun dato</small></article>
+          <article class="metric-card"><span>Voti inseriti</span><strong id="stat-rated-count">0</strong><small>Su tutti i titoli</small></article>
         </div>
-        <span class="result-count" id="result-count">0 titoli</span>
-      </div>
-      <div id="movie-list" class="movie-list" aria-live="polite"></div>
-      <div id="empty-state" class="empty-state">
-        <div class="empty-icon" aria-hidden="true">✳</div>
-        <h3>La prima visione è tutta da scrivere.</h3>
-        <p>Aggiungi un film per iniziare a costruire il tuo diario.</p>
-        <button class="button button-primary" id="empty-add" type="button">＋ Aggiungi il primo film</button>
-      </div>
+        <div class="stats-panels">
+          <article class="panel"><div class="panel-heading"><h2>Visioni per anno</h2><span>In base alla data di visione</span></div><div id="year-chart" class="bar-chart"></div></article>
+          <article class="panel"><div class="panel-heading"><h2>Distribuzione voti</h2><span>Numero di titoli per fascia</span></div><div id="rating-chart" class="rating-chart"></div></article>
+          <article class="panel"><div class="panel-heading"><h2>Ultimi inserimenti</h2><span>Le cinque schede più recenti</span></div><div id="recent-stats" class="recent-stats"></div></article>
+        </div>
+      </section>
     </section>
   </main>
 
-  <dialog id="movie-dialog" class="movie-dialog">
-    <form id="movie-form" method="dialog">
-      <div class="dialog-heading">
-        <div><p class="eyebrow">IL TUO DIARIO</p><h2 id="dialog-title">Aggiungi un film</h2></div>
-        <button class="icon-button" id="close-form" type="button" aria-label="Chiudi">✕</button>
-      </div>
-      <input type="hidden" id="movie-id">
-      <label class="field">Titolo <span class="required">*</span><input id="title" name="title" type="text" maxlength="160" placeholder="Titolo del film" required></label>
-
-      <fieldset class="date-fieldset">
-        <legend>Data di visione <span class="required">*</span></legend>
-        <div class="date-modes">
-          <label><input type="radio" name="date-mode" value="single" checked> Giorno preciso</label>
-          <label><input type="radio" name="date-mode" value="range"> Periodo indicativo</label>
-        </div>
-        <div class="date-grid" id="single-date"><label class="field">Data<input id="watch-date" type="date" required></label></div>
-        <div class="date-grid hidden" id="range-date">
-          <label class="field">Dal<input id="date-from" type="date"></label>
-          <label class="field">Al<input id="date-to" type="date"></label>
-        </div>
-        <p class="helper" id="date-help">Inserisci il giorno in cui hai visto il film.</p>
-      </fieldset>
-
-      <label class="field">Valutazione <span class="optional">facoltativa</span>
-        <div class="rating-control"><input id="rating" type="range" min="0" max="10" step="0.5" value="7"><output id="rating-output" for="rating">7/10</output></div>
-      </label>
-      <label class="field">Attori <span class="optional">facoltativo</span><input id="actors" type="text" maxlength="500" placeholder="Es. Cillian Murphy, Emily Blunt"></label>
-      <label class="field">Trama sintetica <span class="optional">facoltativa</span><textarea id="plot" rows="3" maxlength="1200" placeholder="Di cosa parla il film?"></textarea></label>
-      <label class="field">Note personali <span class="optional">facoltative</span><textarea id="notes" rows="3" maxlength="2000" placeholder="Impressioni, scene memorabili, pensieri..."></textarea></label>
-      <p class="form-error" id="form-error" role="alert"></p>
-      <div class="dialog-actions"><button class="button button-quiet" id="cancel-form" type="button">Annulla</button><button class="button button-primary" type="submit">Salva film</button></div>
-    </form>
-  </dialog>
-  <footer><span>vidi.</span><span>Un archivio personale di storie viste.</span></footer>
-</body>
-</html>
+  <dialog id="movie-dialog" class="movie-dialog"><form id="movie-form" method="dialog">
+    <div class="dialog-heading"><div><p class="eyebrow">DIARIO</p><h2 id="dialog-title">Aggiungi titolo</h2></div><button class="icon-button" id="close-form" type="button" aria-label="Chiudi"><i class="bi bi-x-lg"></i></button></div>
+    <input type="hidden" id="movie-id">
+    <fieldset class="type-fieldset"><legend>Tipo</legend><div class="type-switch"><label><input type="radio" name="type" value="film" checked><span><i class="bi bi-film"></i> Film</span></label><label><input type="radio" name="type" value="series"><span><i class="bi bi-tv"></i> Serie</span></label></div></fieldset>
+    <label class="field">Titolo <span class="required">*</span><input id="title" type="text" maxlength="160" placeholder="Titolo" required></label>
+    <fieldset class="date-fieldset"><legend>Data di visione <span class="required">*</span></legend><div class="date-modes"><label><input type="radio" name="date-mode" value="single" checked> Giorno preciso</label><label><input type="radio" name="date-mode" value="range"> Periodo indicativo</label></div><div class="date-grid" id="single-date"><label class="field">Data<input id="watch-date" type="date" required></label></div><div class="date-grid hidden" id="range-date"><label class="field">Dal<input id="date-from" type="date"></label><label class="field">Al<input id="date-to" type="date"></label></div><p class="helper" id="date-help">Inserisci il giorno in cui hai visto il titolo.</p></fieldset>
+    <label class="field">Valutazione <span class="optional">facoltativa</span><div class="rating-control"><input id="rating" type="range" min="0" max="10" step="0.5" value="7"><output id="rating-output">7/10</output></div></label>
+    <label class="field">Attori <span class="optional">facoltativo</span><input id="actors" type="text" maxlength="500" placeholder="Cast principale"></label>
+    <label class="field">Trama sintetica <span class="optional">facoltativa</span><textarea id="plot" rows="3" maxlength="1200" placeholder="Trama"></textarea></label>
+    <label class="field">Note <span class="optional">facoltative</span><textarea id="notes" rows="3" maxlength="2000" placeholder="Note personali"></textarea></label>
+    <p class="form-error" id="form-error" role="alert"></p><div class="dialog-actions"><button class="button button-quiet" id="cancel-form" type="button">Annulla</button><button class="button button-primary" type="submit">Salva</button></div>
+  </form></dialog>
+  <footer><span>vidi.</span><span>Diario personale di film e serie.</span></footer>
+</body></html>
