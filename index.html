@@ -34,8 +34,8 @@
       <section class="library" aria-labelledby="library-title">
         <div class="section-heading"><div><p class="eyebrow">COLLEZIONE</p><h2 id="library-title">Le visioni</h2></div><label class="search-wrap"><i class="bi bi-search"></i><input id="search" type="search" placeholder="Cerca nel diario..." aria-label="Cerca"></label></div>
         <div class="toolbar">
-          <div class="filters" role="group" aria-label="Ordina"><button class="filter active" data-sort="recent">Più recenti</button><button class="filter" data-sort="oldest">Meno recenti</button><button class="filter" data-sort="rating">Voto più alto</button></div>
-          <div class="view-tools" role="group" aria-label="Visualizzazione"><button class="view-button active" data-view="full" title="Completa" aria-label="Visualizzazione completa"><i class="bi bi-card-text"></i></button><button class="view-button" data-view="compact" title="Sintetica" aria-label="Visualizzazione sintetica"><i class="bi bi-list-ul"></i></button><button class="view-button" data-view="calendar" title="Calendario" aria-label="Visualizzazione calendario"><i class="bi bi-calendar3"></i></button></div>
+          <div class="toolbar-group"><span class="toolbar-label">ORDINA PER</span><div class="filters" role="group" aria-label="Ordina le visioni"><button class="filter active" data-sort="recent">Più recenti</button><button class="filter" data-sort="oldest">Meno recenti</button><button class="filter" data-sort="rating">Voto più alto</button></div></div>
+          <div class="toolbar-group view-group"><span class="toolbar-label">VISUALIZZA</span><div class="view-tools" role="group" aria-label="Scegli la visualizzazione"><button class="view-button active" data-view="full" title="Completa" aria-label="Visualizzazione completa"><i class="bi bi-card-text"></i></button><button class="view-button" data-view="compact" title="Sintetica" aria-label="Visualizzazione sintetica"><i class="bi bi-list-ul"></i></button><button class="view-button" data-view="calendar" title="Calendario" aria-label="Visualizzazione calendario"><i class="bi bi-calendar3"></i></button></div></div>
           <span class="result-count" id="result-count">0 titoli</span>
         </div>
         <div id="movie-list" class="movie-list" aria-live="polite"></div>
@@ -58,6 +58,7 @@
         <div class="stats-panels">
           <article class="panel"><div class="panel-heading"><h2>Visioni per anno</h2><span>In base alla data di visione</span></div><div id="year-chart" class="bar-chart"></div></article>
           <article class="panel"><div class="panel-heading"><h2>Distribuzione voti</h2><span>Numero di titoli per fascia</span></div><div id="rating-chart" class="rating-chart"></div></article>
+          <article class="panel"><div class="panel-heading"><h2>Attori più presenti</h2><span>Numero di titoli in cui compare ciascun attore</span></div><div id="actor-chart" class="bar-chart"></div></article>
           <article class="panel"><div class="panel-heading"><h2>Ultimi inserimenti</h2><span>Le cinque schede più recenti</span></div><div id="recent-stats" class="recent-stats"></div></article>
         </div>
       </section>
