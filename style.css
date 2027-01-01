@@ -21,3 +21,7 @@
 .actor-title span,.actor-title small{font-size:10px;color:var(--muted)}
 .actor-title small{flex:0 0 auto;padding:4px 7px;border-radius:5px;background:var(--soft);color:var(--accent)}
 @media(max-width:680px){.actor-detail{padding:13px}.actor-title{align-items:flex-start}}
+
+/* Espansione elenco completo attori */
+.actor-expand{display:block;width:100%;margin-top:13px;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--paper);color:var(--accent);font-size:11px;font-weight:700;text-align:center}
+.actor-expand:hover{background:var(--soft);border-color:var(--accent)}
