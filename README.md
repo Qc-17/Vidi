@@ -9,7 +9,9 @@ Diario personale per registrare film e serie viste. Interfaccia responsive, tema
 - Valutazione da 0 a 10, cast, trama e note.
 - Ricerca e ordinamento per data o voto.
 - Visualizzazione completa, sintetica e calendario.
-- Statistiche: conteggi per tipo, media e massimo dei voti, distribuzione delle valutazioni e titoli per anno.
+- Statistiche: conteggi per tipo, media e massimo dei voti, distribuzione delle valutazioni, titoli per anno e attori più presenti. Selezionando un attore, vengono mostrati i titoli del diario in cui compare.
+- Esportazione del diario in JSON per backup e importazione da JSON.
+- Esportazione del diario in PDF, con impaginazione compatta e riepilogo delle schede.
 - Tema chiaro/scuro, con preferenza salvata.
 - PWA installabile e shell disponibile offline dopo il primo caricamento.
 
@@ -33,7 +35,7 @@ Apri il sito pubblicato via HTTPS, ad esempio tramite GitHub Pages. Il service w
 
 ## Dati e privacy
 
-Le schede sono salvate in `localStorage` nel browser. Non vengono inviate a un server e non si sincronizzano automaticamente tra dispositivi. Cancellare i dati del sito o il browser può eliminarle: esportazione e sincronizzazione cloud non sono attualmente previste.
+Le schede sono salvate in `localStorage` nel browser. Non vengono inviate a un server e non si sincronizzano automaticamente tra dispositivi. Cancellare i dati del sito o il browser può eliminarle: usa l’esportazione JSON per conservarne una copia. L’esportazione PDF usa jsPDF caricato da jsDelivr e richiede una connessione disponibile.
 
 ## Compatibilità
 
