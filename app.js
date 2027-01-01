@@ -1,7 +1,7 @@
 (() => {
   const KEY="vidi-movies-v1", THEME_KEY="vidi-theme", $=id=>document.getElementById(id);
   const dialog=$("movie-dialog"),form=$("movie-form");
-  let movies=load(),sortMode="recent",viewMode="full",page="diary",calendarDate=new Date(),selectedDate=iso(new Date());
+  let movies=load(),sortMode="recent",viewMode="full",page="diary",calendarDate=new Date(),selectedDate=iso(new Date()),selectedActorKey=null;
   function load(){try{const d=JSON.parse(localStorage.getItem(KEY)||"[]");return Array.isArray(d)?d.map(m=>({...m,type:m.type||"film"})):[]}catch{return[]}}
   function save(){localStorage.setItem(KEY,JSON.stringify(movies))}
   function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
@@ -38,8 +38,15 @@
     });
     const actors=[...actorMap.values()].sort((a,b)=>b.count-a.count||a.name.localeCompare(b.name,"it")).slice(0,10);
     const actorMax=Math.max(1,...actors.map(x=>x.count));
-    $("actor-chart").innerHTML=actors.length?actors.map(x=>'<div class="bar-row actor-row"><span title="'+esc(x.name)+'">'+esc(x.name)+'</span><div class="bar-track"><div class="bar-fill" style="width:'+(x.count/actorMax*100)+'%"></div></div><strong>'+x.count+'</strong></div>').join(""):'<p class="muted">Inserisci gli attori nelle schede dei titoli per visualizzare questa statistica.</p>';
+    $("actor-chart").innerHTML=actors.length?actors.map(x=>'<div class="bar-row actor-row"><button class="actor-trigger'+(selectedActorKey===x.name.toLocaleLowerCase("it")?' selected':'')+'" type="button" data-actor="'+esc(x.name)+'" aria-pressed="'+(selectedActorKey===x.name.toLocaleLowerCase("it")?'true':'false')+'">'+esc(x.name)+'</button><div class="bar-track"><div class="bar-fill" style="width:'+(x.count/actorMax*100)+'%"></div></div><strong>'+x.count+'</strong></div>').join(""):'<p class="muted">Inserisci gli attori nelle schede dei titoli per visualizzare questa statistica.</p>';
+    if(selectedActorKey){const actor=actors.find(x=>x.name.toLocaleLowerCase("it")===selectedActorKey);if(actor)renderActorDetail(actor.name);else{$("actor-detail").classList.add("hidden");selectedActorKey=null}}else $("actor-detail").classList.add("hidden");
     const recent=movies.slice().sort((a,b)=>dateKey(b).localeCompare(dateKey(a))).slice(0,5);$("recent-stats").innerHTML=recent.length?recent.map(m=>'<div class="recent-line"><strong>'+esc(m.title)+'</strong><span>'+esc(labelDate(m))+'</span></div>').join(""):'<p class="muted">Non hai ancora registrato titoli.</p>';
+  }
+  function renderActorDetail(actorName){
+    const key=actorName.toLocaleLowerCase("it");
+    const titles=movies.filter(m=>String(m.actors||"").split(",").some(name=>name.trim().toLocaleLowerCase("it")===key)).sort((a,b)=>dateKey(b).localeCompare(dateKey(a)));
+    $("actor-detail").innerHTML='<div class="actor-detail-heading"><div><span class="eyebrow">FILMOGRAFIA NEL DIARIO</span><h3>'+esc(actorName)+'</h3><p>'+titles.length+' '+(titles.length===1?"titolo":"titoli")+' registrati</p></div><button class="icon-button" type="button" id="close-actor-detail" aria-label="Chiudi elenco"><i class="bi bi-x-lg"></i></button></div><div class="actor-title-list">'+titles.map(m=>'<article class="actor-title"><div><strong>'+esc(m.title)+'</strong><span>'+esc(labelDate(m))+'</span></div><small>'+typeLabel(m)+'</small></article>').join("")+'</div>';
+    $("actor-detail").classList.remove("hidden");
   }
   function setDateMode(mode){const range=mode==="range";$("single-date").classList.toggle("hidden",range);$("range-date").classList.toggle("hidden",!range);$("watch-date").required=!range;$("date-from").required=range;$("date-to").required=range;$("date-help").textContent=range?"Indica un intervallo massimo di 30 giorni.":"Inserisci il giorno in cui hai visto il titolo."}
   function openForm(m){form.reset();$("form-error").textContent="";$("movie-id").value=m?.id||"";$("dialog-title").textContent=m?"Modifica titolo":"Aggiungi titolo";$("rating").value=m?.rating??7;$("rating-output").textContent=m?.rating==null?"Nessun voto":m.rating+"/10";$("title").value=m?.title||"";$("actors").value=m?.actors||"";$("plot").value=m?.plot||"";$("notes").value=m?.notes||"";form.querySelector('input[name="type"][value="'+(m?.type||"film")+'"]').checked=true;const mode=m?.mode||"single";form.querySelector('input[name="date-mode"][value="'+mode+'"]').checked=true;$("watch-date").value=m?.date||"";$("date-from").value=m?.from||"";$("date-to").value=m?.to||"";setDateMode(mode);dialog.showModal()}
@@ -54,6 +61,54 @@
     link.href=url;link.download="vidi-diario-"+iso(new Date())+".json";
     document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
     $("data-message").textContent="Backup JSON scaricato.";
+  });
+  $("export-pdf").addEventListener("click",()=>{
+    if(!window.jspdf?.jsPDF){$("data-message").textContent="La libreria PDF non è disponibile. Controlla la connessione e riprova.";return}
+    try{
+      const {jsPDF}=window.jspdf,doc=new jsPDF({unit:"mm",format:"a4"});
+      const pageWidth=doc.internal.pageSize.getWidth(),pageHeight=doc.internal.pageSize.getHeight(),margin=18,contentWidth=pageWidth-margin*2;
+      let y=22;
+      const addPage=()=>{doc.addPage();y=20};
+      const ensure=(height)=>{if(y+height>pageHeight-18)addPage()};
+      const write=(value,size=9,style="normal",color=[55,59,54],gap=4)=>{
+        doc.setFont("helvetica",style);doc.setFontSize(size);doc.setTextColor(...color);
+        const lines=doc.splitTextToSize(String(value),contentWidth);
+        ensure(lines.length*size*.42+gap);
+        doc.text(lines,margin,y);y+=lines.length*size*.42+gap;
+      };
+      doc.setFillColor(25,31,27);doc.rect(0,0,pageWidth,43,"F");
+      doc.setFont("helvetica","bold");doc.setFontSize(25);doc.setTextColor(255,255,255);doc.text("vidi.",margin,23);
+      doc.setFont("helvetica","normal");doc.setFontSize(9);doc.setTextColor(205,216,207);doc.text("DIARIO PERSONALE",margin,32);
+      doc.setFont("helvetica","bold");doc.setFontSize(10);doc.setTextColor(255,255,255);doc.text(movies.length+" TITOLI",pageWidth-margin,25,{align:"right"});
+      y=55;
+      write("Le visioni",17,"bold",[32,38,33],7);
+      const films=movies.filter(m=>m.type!=="series").length,series=movies.length-films,rated=movies.filter(m=>m.rating!=null);
+      write(films+" film  |  "+series+" serie  |  "+rated.length+" valutazioni inserite",9,"normal",[105,111,104],9);
+      const sorted=movies.slice().sort((a,b)=>dateKey(a).localeCompare(dateKey(b)));
+      sorted.forEach(m=>{
+        const date=labelDate(m),meta=date+"   /   "+typeLabel(m)+(m.mode==="range"?" · periodo":"");
+        ensure(22);
+        doc.setFillColor(239,242,237);doc.roundedRect(margin,y-4,contentWidth,17,2,2,"F");
+        doc.setFont("helvetica","normal");doc.setFontSize(8);doc.setTextColor(83,103,91);doc.text(meta,margin+4,y+2);
+        doc.setFont("helvetica","bold");doc.setFontSize(11);doc.setTextColor(30,35,31);
+        const titleLines=doc.splitTextToSize(m.title,contentWidth-8);
+        doc.text(titleLines[0],margin+4,y+9);y+=20;
+        if(m.rating!=null)write("Valutazione: "+String(m.rating).replace(".",",")+"/10",8,"bold",[151,111,50],2);
+        if(m.actors)write("Cast: "+m.actors,8,"normal",[85,91,84],2);
+        if(m.plot)write(m.plot,8,"normal",[65,70,65],2);
+        if(m.notes)write("Note: "+m.notes,8,"italic",[105,105,98],3);
+        y+=3;
+      });
+      const total=doc.internal.getNumberOfPages();
+      for(let pageNo=1;pageNo<=total;pageNo++){
+        doc.setPage(pageNo);doc.setDrawColor(220,220,214);doc.line(margin,pageHeight-12,pageWidth-margin,pageHeight-12);
+        doc.setFont("helvetica","normal");doc.setFontSize(8);doc.setTextColor(130,135,128);
+        doc.text("vidi.  |  Diario personale",margin,pageHeight-7);
+        doc.text(pageNo+" / "+total,pageWidth-margin,pageHeight-7,{align:"right"});
+      }
+      doc.save("vidi-diario-"+iso(new Date())+".pdf");
+      $("data-message").textContent="PDF del diario scaricato.";
+    }catch(error){$("data-message").textContent="Non è stato possibile creare il PDF. Riprova."}
   });
   $("import-json").addEventListener("click",()=>$("import-file").click());
   $("import-file").addEventListener("change",async e=>{
@@ -75,6 +130,17 @@
       save();render();$("data-message").textContent="Importati "+movies.length+" titoli. Il diario è stato aggiornato.";
     }catch(error){$("data-message").textContent=error instanceof SyntaxError?"Il file non è un JSON valido.":error.message||"Impossibile importare il file."}
     finally{e.target.value=""}
+  });
+  $("actor-chart").addEventListener("click",e=>{
+    const button=e.target.closest("[data-actor]");
+    if(button){
+      const key=button.dataset.actor.toLocaleLowerCase("it");
+      selectedActorKey=selectedActorKey===key?null:key;
+      renderStats();
+    }
+  });
+  $("actor-detail").addEventListener("click",e=>{
+    if(e.target.closest("#close-actor-detail")){selectedActorKey=null;renderStats()}
   });
   $("movie-list").addEventListener("click",e=>{const edit=e.target.closest("[data-edit]"),del=e.target.closest("[data-delete]");if(edit){const m=movies.find(x=>x.id===edit.dataset.edit);if(m)openForm(m)}if(del){const m=movies.find(x=>x.id===del.dataset.delete);if(m&&confirm('Eliminare "'+m.title+'" dal diario?')){movies=movies.filter(x=>x.id!==m.id);save();render()}}});
   form.addEventListener("submit",e=>{e.preventDefault();$("form-error").textContent="";const title=$("title").value.trim(),mode=form.querySelector('[name="date-mode"]:checked').value,type=form.querySelector('[name="type"]:checked').value;const dates=mode==="range"?{from:$("date-from").value,to:$("date-to").value}:{date:$("watch-date").value};if(!title){$("form-error").textContent="Inserisci il titolo.";return}if(mode==="range"){if(!dates.from||!dates.to){$("form-error").textContent="Inserisci entrambe le date.";return}const days=(Date.parse(dates.to+"T00:00:00Z")-Date.parse(dates.from+"T00:00:00Z"))/86400000;if(days<0){$("form-error").textContent="La data finale precede quella iniziale.";return}if(days>30){$("form-error").textContent="Il periodo non può superare 30 giorni.";return}}else if(!dates.date){$("form-error").textContent="La data è obbligatoria.";return}
