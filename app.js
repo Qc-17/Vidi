@@ -1,7 +1,7 @@
 (() => {
   const KEY="vidi-movies-v1", THEME_KEY="vidi-theme", $=id=>document.getElementById(id);
   const dialog=$("movie-dialog"),form=$("movie-form");
-  let movies=load(),sortMode="recent",viewMode="full",page="diary",calendarDate=new Date(),selectedDate=iso(new Date()),selectedActorKey=null;
+  let movies=load(),sortMode="recent",viewMode="full",page="diary",calendarDate=new Date(),selectedDate=iso(new Date()),selectedActorKey=null,showAllActors=false;
   function load(){try{const d=JSON.parse(localStorage.getItem(KEY)||"[]");return Array.isArray(d)?d.map(m=>({...m,type:m.type||"film"})):[]}catch{return[]}}
   function save(){localStorage.setItem(KEY,JSON.stringify(movies))}
   function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
@@ -36,9 +36,10 @@
         actorMap.set(key,item);
       });
     });
-    const actors=[...actorMap.values()].sort((a,b)=>b.count-a.count||a.name.localeCompare(b.name,"it")).slice(0,10);
+    const allActors=[...actorMap.values()].sort((a,b)=>b.count-a.count||a.name.localeCompare(b.name,"it"));
+    const actors=showAllActors?allActors:allActors.slice(0,10);
     const actorMax=Math.max(1,...actors.map(x=>x.count));
-    $("actor-chart").innerHTML=actors.length?actors.map(x=>'<div class="bar-row actor-row"><button class="actor-trigger'+(selectedActorKey===x.name.toLocaleLowerCase("it")?' selected':'')+'" type="button" data-actor="'+esc(x.name)+'" aria-pressed="'+(selectedActorKey===x.name.toLocaleLowerCase("it")?'true':'false')+'">'+esc(x.name)+'</button><div class="bar-track"><div class="bar-fill" style="width:'+(x.count/actorMax*100)+'%"></div></div><strong>'+x.count+'</strong></div>').join(""):'<p class="muted">Inserisci gli attori nelle schede dei titoli per visualizzare questa statistica.</p>';
+    $("actor-chart").innerHTML=actors.length?actors.map(x=>'<div class="bar-row actor-row"><button class="actor-trigger'+(selectedActorKey===x.name.toLocaleLowerCase("it")?' selected':'')+'" type="button" data-actor="'+esc(x.name)+'" aria-pressed="'+(selectedActorKey===x.name.toLocaleLowerCase("it")?'true':'false')+'">'+esc(x.name)+'</button><div class="bar-track"><div class="bar-fill" style="width:'+(x.count/actorMax*100)+'%"></div></div><strong>'+x.count+'</strong></div>').join("")+(allActors.length>10?'<button class="actor-expand" type="button" id="toggle-all-actors">'+(showAllActors?"Mostra meno":"Espandi · Mostra tutti ("+allActors.length+")")+'</button>':""):'<p class="muted">Inserisci gli attori nelle schede dei titoli per visualizzare questa statistica.</p>';
     if(selectedActorKey){const actor=actors.find(x=>x.name.toLocaleLowerCase("it")===selectedActorKey);if(actor)renderActorDetail(actor.name);else{$("actor-detail").classList.add("hidden");selectedActorKey=null}}else $("actor-detail").classList.add("hidden");
     const recent=movies.slice().sort((a,b)=>dateKey(b).localeCompare(dateKey(a))).slice(0,5);$("recent-stats").innerHTML=recent.length?recent.map(m=>'<div class="recent-line"><strong>'+esc(m.title)+'</strong><span>'+esc(labelDate(m))+'</span></div>').join(""):'<p class="muted">Non hai ancora registrato titoli.</p>';
   }
@@ -133,6 +134,7 @@
     finally{e.target.value=""}
   });
   $("actor-chart").addEventListener("click",e=>{
+    if(e.target.closest("#toggle-all-actors")){showAllActors=!showAllActors;renderStats();return}
     const button=e.target.closest("[data-actor]");
     if(button){
       const key=button.dataset.actor.toLocaleLowerCase("it");
