@@ -15,6 +15,7 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
   <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js" defer></script>
   <script src="app.js" defer></script>
   <title>Vidi · Diario</title>
 </head>
@@ -36,7 +37,7 @@
         <div class="toolbar">
           <div class="toolbar-group"><span class="toolbar-label">ORDINA PER</span><div class="filters" role="group" aria-label="Ordina le visioni"><button class="filter active" data-sort="recent">Più recenti</button><button class="filter" data-sort="oldest">Meno recenti</button><button class="filter" data-sort="rating">Voto più alto</button></div></div>
           <div class="toolbar-group view-group"><span class="toolbar-label">VISUALIZZA</span><div class="view-tools" role="group" aria-label="Scegli la visualizzazione"><button class="view-button active" data-view="full" title="Completa" aria-label="Visualizzazione completa"><i class="bi bi-card-text"></i></button><button class="view-button" data-view="compact" title="Sintetica" aria-label="Visualizzazione sintetica"><i class="bi bi-list-ul"></i></button><button class="view-button" data-view="calendar" title="Calendario" aria-label="Visualizzazione calendario"><i class="bi bi-calendar3"></i></button></div></div>
-          <div class="data-actions" role="group" aria-label="Backup del diario"><button class="data-button" id="export-json" type="button" title="Scarica una copia JSON"><i class="bi bi-download"></i><span>Esporta</span></button><button class="data-button" id="import-json" type="button" title="Importa un diario JSON"><i class="bi bi-upload"></i><span>Importa</span></button><input id="import-file" type="file" accept=".json,application/json" hidden></div>
+          <div class="data-actions" role="group" aria-label="Backup del diario"><button class="data-button" id="export-json" type="button" title="Scarica una copia JSON"><i class="bi bi-download"></i><span>Esporta</span></button><button class="data-button" id="import-json" type="button" title="Importa un diario JSON"><i class="bi bi-upload"></i><span>Importa</span></button><button class="data-button" id="export-pdf" type="button" title="Scarica il diario in PDF"><i class="bi bi-file-earmark-pdf"></i><span>PDF</span></button><input id="import-file" type="file" accept=".json,application/json" hidden></div>
           <span class="result-count" id="result-count">0 titoli</span>
         </div>
         <p id="data-message" class="data-message" role="status" aria-live="polite"></p><div id="movie-list" class="movie-list" aria-live="polite"></div>
@@ -59,7 +60,7 @@
         <div class="stats-panels">
           <article class="panel"><div class="panel-heading"><h2>Visioni per anno</h2><span>In base alla data di visione</span></div><div id="year-chart" class="bar-chart"></div></article>
           <article class="panel"><div class="panel-heading"><h2>Distribuzione voti</h2><span>Numero di titoli per fascia</span></div><div id="rating-chart" class="rating-chart"></div></article>
-          <article class="panel"><div class="panel-heading"><h2>Attori più presenti</h2><span>Numero di titoli in cui compare ciascun attore</span></div><div id="actor-chart" class="bar-chart"></div></article>
+          <article class="panel"><div class="panel-heading"><h2>Attori più presenti</h2><span>Numero di titoli in cui compare ciascun attore</span></div><div id="actor-chart" class="bar-chart"></div><section id="actor-detail" class="actor-detail hidden" aria-live="polite"></section></article>
           <article class="panel"><div class="panel-heading"><h2>Ultimi inserimenti</h2><span>Le cinque schede più recenti</span></div><div id="recent-stats" class="recent-stats"></div></article>
         </div>
       </section>
