@@ -87,12 +87,13 @@
       const sorted=movies.slice().sort((a,b)=>dateKey(a).localeCompare(dateKey(b)));
       sorted.forEach(m=>{
         const date=labelDate(m),meta=date+"   /   "+typeLabel(m)+(m.mode==="range"?" · periodo":"");
-        ensure(22);
-        doc.setFillColor(239,242,237);doc.roundedRect(margin,y-4,contentWidth,17,2,2,"F");
+        doc.setFont("helvetica","bold");doc.setFontSize(11);
+        const titleLines=doc.splitTextToSize(m.title,contentWidth-8),cardHeight=9+titleLines.length*5;
+        ensure(cardHeight+7);
+        doc.setFillColor(239,242,237);doc.roundedRect(margin,y-4,contentWidth,cardHeight,2,2,"F");
         doc.setFont("helvetica","normal");doc.setFontSize(8);doc.setTextColor(83,103,91);doc.text(meta,margin+4,y+2);
         doc.setFont("helvetica","bold");doc.setFontSize(11);doc.setTextColor(30,35,31);
-        const titleLines=doc.splitTextToSize(m.title,contentWidth-8);
-        doc.text(titleLines[0],margin+4,y+9);y+=20;
+        doc.text(titleLines,margin+4,y+8);y+=cardHeight+3;
         if(m.rating!=null)write("Valutazione: "+String(m.rating).replace(".",",")+"/10",8,"bold",[151,111,50],2);
         if(m.actors)write("Cast: "+m.actors,8,"normal",[85,91,84],2);
         if(m.plot)write(m.plot,8,"normal",[65,70,65],2);
